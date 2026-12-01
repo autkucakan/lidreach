@@ -1,81 +1,63 @@
-<p align="center">
-  <img src="assets/hero.svg" alt="LidReach: Close your laptop. Stay connected. Project in early development." width="100%" />
-</p>
+<p align="center"><img src="assets/hero.svg" alt="LidReach" width="680" /></p>
 
-<p align="center">
-  <a href="#what-were-building">Features</a> · <a href="#platforms">Platforms</a> · <a href="#roadmap">Roadmap</a> · <a href="CONTRIBUTING.md">Contribute</a>
-</p>
+LidReach is an open-source utility for keeping a laptop accessible when its lid is closed. It started with a simple problem: my remote desktop stopped working after I closed my laptop, and I wanted to connect from my phone without a physical keyboard.
 
-<p align="center">
-  <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-168575?style=flat-square" />
-  <img alt="Development status: early development" src="https://img.shields.io/badge/status-early%20development-64748b?style=flat-square" />
-  <img alt="Target hosts: Linux, macOS and Windows" src="https://img.shields.io/badge/target%20hosts-Linux%20%7C%20macOS%20%7C%20Windows-168575?style=flat-square" />
-</p>
+The current preview manages temporary power requests and helps you set up a private connection. You'll still need a remote desktop server and client. Closed-lid access has not been verified on physical hardware.
 
-## Why LidReach?
+## Desktop preview
 
-I wanted to leave my laptop on a desk with the lid closed and use it from my phone. My original setup used Sunshine, Moonlight and Tailscale. Keeping the machine awake worked for a while, but remote access eventually failed. I also wanted a desktop I could use comfortably without a physical keyboard.
+<p align="center"><img src="assets/desktop-preview.png" alt="LidReach on Linux: normal power mode, duration selection, Keep awake and Connection setup buttons" width="340" /></p>
 
-LidReach is an open-source project for that use case. The aim is to make a closed laptop available remotely without manually adjusting sleep settings or leaving its built-in screen on.
+1. Open LidReach and choose **Connection setup**. Set up your private network and remote desktop software.
+2. Plug in your laptop and keep it on a ventilated surface.
+3. Choose a duration and select **Keep awake**. Test access from another device before closing the lid.
+4. Select **Stop** or close LidReach to release its temporary power request.
 
-The first prototype provides temporary power requests and local diagnostics. It works alongside an existing remote desktop server; it does not contain a screen-streaming server or mobile client. Closed-lid compatibility has not been verified on hardware yet.
+The interface uses Tk's Aqua theme on macOS, Windows themes where available and a compact Tk theme on Linux. The screenshot was captured from the Linux application. The macOS and Windows appearances still need testing on those platforms.
 
-## What we're building
+Download a preview from [Releases](../../releases) when available. Packages are not signed or notarized yet. Do not disable OS security protections to run them.
 
-<table>
-<tr><td width="76"><img src="assets/icon-lid.svg" width="56" alt="Closed laptop" /></td><td><strong>Closed-lid access</strong><br />Keep a laptop reachable with its lid closed, subject to the hardware and operating system's power and cooling limits.</td></tr>
-<tr><td><img src="assets/icon-touch.svg" width="56" alt="Touch controls" /></td><td><strong>Use it from your phone</strong><br />Touch navigation, an on-screen keyboard and a desktop that remains usable on a small screen.</td></tr>
-<tr><td><img src="assets/icon-network.svg" width="56" alt="Private network" /></td><td><strong>Private connections</strong><br />Support private networking and authenticated remote access without requiring a public remote desktop port.</td></tr>
-<tr><td><img src="assets/icon-power.svg" width="56" alt="Power management" /></td><td><strong>Power management you control</strong><br />An explicit remote-access mode, battery and thermal safeguards, and a return to normal sleep settings when you turn it off.</td></tr>
-</table>
+## Platform support
 
-## How it should work
+| Host | Power request | Closed-lid limitations |
+| --- | --- | --- |
+| Linux (systemd) | logind inhibitor | Desktop environment and display behavior vary. |
+| macOS | `caffeinate` | Supported clamshell conditions still apply. |
+| Windows | `SetThreadExecutionState` | Review the plugged-in lid action in Power Options; restore manual changes afterward. |
 
-<img src="assets/connection.svg" alt="Planned connection flow from a phone or computer through a private connection to a closed laptop" width="100%" />
+A power request cannot guarantee that your laptop remains accessible or provides a usable display. A powered-off computer cannot accept an ordinary remote desktop connection. Never place an awake laptop in a bag. Automatic battery and thermal monitoring are not implemented.
 
-The host must remain powered on. If it loses its physical display when the lid closes, LidReach will need a supported virtual display or remote session. The exact mechanism will depend on the platform. We also want to preserve the user's existing desktop and running applications wherever the OS permits it.
+## Run from source
 
-LidReach is not intended to bypass authentication, firmware protections or hardware safety limits. A powered-off computer cannot accept a normal remote desktop connection.
+Python 3.10+ with Tk is required (`sudo apt install python3-tk` on Ubuntu).
 
-## Try the prototype
+```sh
+python -m lidreach.gui
+```
 
-Python 3.10 or newer is required. From the repository root:
+The command-line interface remains available:
 
 ```sh
 python -m lidreach doctor
 python -m lidreach hold --minutes 60 --confirm
 ```
 
-On Linux or macOS, use `python3` if `python` is unavailable. On Windows, use `py -3` if needed. You can also install the CLI locally in a virtual environment with `python -m pip install .` and run `lidreach doctor`.
+Use `python3` or `py -3` if necessary. The CLI runs in the foreground until its duration expires or you press Ctrl+C. No persistent power settings are changed. `doctor --port 3389` checks a local TCP port only.
 
-Connect the laptop to AC power and keep it on a ventilated surface. The command runs in the foreground and stops after the requested time or Ctrl+C. It does not edit persistent power settings. Do not put an awake, closed laptop in a bag. Battery and thermal monitoring are planned; the confirmation flag does not check them automatically.
+## Remote access
 
-For remote access, configure a trusted desktop server and client separately (for example, GNOME Remote Desktop on Linux, Windows Remote Desktop on supported editions, or macOS Screen Sharing). Connect through a private network such as Tailscale. Use a mobile client with touch controls and a software keyboard. Do not expose remote desktop ports directly to the public internet. `doctor --port 3389` checks loopback TCP only; it cannot verify an authenticated remote session.
+<img src="assets/connection.svg" alt="Phone or computer connecting through a private network to a laptop" width="760" />
 
-## Platforms
-
-| Host | Prototype implementation | Closed-lid access |
-| :--- | :--- | :--- |
-| Linux (systemd) | Temporary logind lid, sleep and idle inhibitors | Requires real hardware and desktop-session testing |
-| macOS | Temporary `caffeinate -is` assertion | Requires supported clamshell conditions; no guarantee without external display |
-| Windows | Native `SetThreadExecutionState` idle-sleep request | Set plugged-in lid action to Do nothing in Power Options; restore it manually afterward |
-| Android / iOS | External remote desktop clients | Native LidReach client planned |
-
-On Linux, a desktop environment may implement its own lid handling. On macOS, a power assertion does not override all lid sleep policies. Windows' native idle-sleep request does not override the lid action. No platform is yet certified for closed-lid remote access. A display server may still stop providing a usable image even when the machine stays awake.
+Configure a trusted remote desktop server (such as GNOME Remote Desktop, Windows Remote Desktop on supported editions, or macOS Screen Sharing) and a compatible client. Keep remote desktop ports off the public internet; a private network such as Tailscale can carry the connection. The connection dialog checks the local Tailscale address, not the remote session itself.
 
 ## Roadmap
 
-- Verify real closed-lid sessions across Linux, Windows and macOS, with and without an external display where supported.
-- Add connection diagnostics, virtual display integration and session recovery.
-- Add an optional graphical controller and mobile-friendly access.
-- Add hardware-aware power and cooling safeguards and publish compatibility results.
+- Hardware compatibility testing with the lid closed.
+- Guided setup, device pairing and system tray controls.
+- Virtual display support and connection recovery.
+- Mobile touch controls and on-screen keyboard.
+- Battery and temperature safeguards.
 
-## Getting involved
+Hardware reports and code contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Remove credentials and personal information from logs before sharing them.
 
-There is no production release or graphical installer yet. If you have experienced remote access failures after closing your laptop, a report with your OS version, hardware, remote desktop software and power configuration would help. Please remove credentials and personal information from logs before sharing them.
-
-See the [contribution guide](CONTRIBUTING.md) and [security policy](SECURITY.md).
-
-## License and funding
-
-LidReach is licensed under the [MIT License](LICENSE). Donations and sponsorship may help cover testing hardware and maintenance costs.
+[MIT License](LICENSE)

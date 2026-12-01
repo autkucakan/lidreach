@@ -1,0 +1,54 @@
+name: Desktop preview builds
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y python3-tk xvfb
+      - run: python -m pip install pyinstaller==6.16.0
+      - run: python -m unittest discover -s tests -v
+      - run: python -m PyInstaller --noconfirm --windowed --onedir --name LidReach launch_gui.py
+      - if: runner.os == 'Linux'
+        run: tar -czf LidReach-Linux.tar.gz -C dist LidReach
+      - if: runner.os == 'macOS'
+        run: ditto -c -k --sequesterRsrc --keepParent dist/LidReach.app LidReach-macOS.zip
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path dist/LidReach -DestinationPath LidReach-Windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LidReach-${{ runner.os }}
+          path: LidReach-*
+          if-no-files-found: error
+  publish-preview:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: LidReach-*
+          path: packages
+          merge-multiple: true
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" packages/* --prerelease --generate-notes --verify-tag
