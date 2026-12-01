@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lidreach"
+version = "0.1.0.dev0"
+description = "Power-session helpers for closed-lid remote access"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {file = "LICENSE"}
+dependencies = []
+
+[project.scripts]
+lidreach = "lidreach.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["lidreach*"]

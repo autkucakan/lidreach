@@ -1,0 +1,24 @@
+name: Hardware compatibility report
+description: Report closed-lid remote access behavior on your laptop.
+title: "[Compatibility] "
+body:
+  - type: input
+    id: device
+    attributes:
+      label: Laptop model and OS version
+    validations:
+      required: true
+  - type: dropdown
+    id: power
+    attributes:
+      label: Power source
+      options: [AC power, Battery, Both]
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and observed behavior
+      description: Include remote access software, display configuration, lock state and whether the machine stays awake. Remove private information.
+    validations:
+      required: true
